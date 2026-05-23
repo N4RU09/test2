@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>미니 클릭커 시뮬레이터</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e1e24;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .game-container {
+            background-color: #2a2a35;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            width: 350px;
+        }
+        h1 { margin-bottom: 5px; color: #4facfe; }
+        .score-display { font-size: 2.5rem; font-weight: bold; margin: 15px 0; color: #00f2fe; }
+        .stats { font-size: 0.9rem; color: #aaa; margin-bottom: 25px; }
+        
+        .click-btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border: none;
+            color: white;
+            padding: 20px;
+            width: 100%;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,242,254,0.3);
+            transition: transform 0.1s, box-shadow 0.2s;
+        }
+        .click-btn:active { transform: scale(0.97); }
+        
+        .upgrades-container { margin-top: 30px; text-align: left; }
+        .upgrade-item {
+            background-color: #3a3a4a;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .upgrade-info p { margin: 0; font-size: 0.95rem; }
+        .upgrade-info span { font-size: 0.8rem; color: #aaa; }
+        
+        .upgrade-btn {
+            background-color: #4caf50;
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+        .upgrade-btn:disabled { background-color: #555; color: #888; cursor: not-allowed; }
+        .upgrade-btn:not(:disabled):hover { background-color: #45a049; }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h1>골드 클릭커</h1>
+    <div class="score-display" id="score">0 G</div>
+    <div class="stats" id="cps-display">초당 자동 생산(CPS): 0</div>
+
+    <button class="click-btn" id="click-trigger">클릭!</button>
+
+    <div class="upgrades-container">
+        <!-- 업그레이드 1: 클릭 파워 -->
+        <div class="upgrade-item">
+            <div class="upgrade-info">
+                <p>⚡ 클릭 파워 강화</p>
+                <span id="click-power-status">현재: +1 /클릭</span>
+            </div>
+            <button class="upgrade-btn" id="buy-click-power">비용: 10</button>
+        </div>
+
+        <!-- 업그레이드 2: 자동 광부 -->
+        <div class="upgrade-item">
+            <div class="upgrade-info">
+                <p>🤖 자동 광부 고용</p>
+                <span id="miner-status">현재: 0명 (+0 CPS)</span>
+            </div>
+            <button class="upgrade-btn" id="buy-miner">비용: 50</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 게임 데이터 상태 관리
+    let gameState = {
+        score: 0,
+        clickPower: 1,
+        miners: 0,
+        cps: 0,
+        costs: {
+            clickPower: 10,
+            miner: 50
+        }
+    };
+
+    // DOM 요소 캐싱
+    const scoreEl = document.getElementById('score');
+    const cpsEl = document.getElementById('cps-display');
+    const clickBtn = document.getElementById('click-trigger');
+    const buyClickPowerBtn = document.getElementById('buy-click-power');
+    const buyMinerBtn = document.getElementById('buy-miner');
+    const clickPowerStatusEl = document.getElementById('click-power-status');
+    const minerStatusEl = document.getElementById('miner-status');
+
+    // UI 업데이트 함수
+    function updateUI() {
+        scoreEl.innerText = `${Math.floor(gameState.score)} G`;
+        cpsEl.innerText = `초당 자동 생산(CPS): ${gameState.cps}`;
+        
+        // 클릭 파워 버튼 및 텍스트 설정
+        clickPowerStatusEl.innerText = `현재: +${gameState.clickPower} /클릭`;
+        buyClickPowerBtn.innerText = `비용: ${gameState.costs.clickPower}`;
+        buyClickPowerBtn.disabled = gameState.score < gameState.costs.clickPower;
+
+        // 자동 광부 버튼 및 텍스트 설정
+        minerStatusEl.innerText = `현재: ${gameState.miners}명 (+${gameState.miners * 1} CPS)`;
+        buyMinerBtn.innerText = `비용: ${gameState.costs.miner}`;
+        buyMinerBtn.disabled = gameState.score < gameState.costs.miner;
+    }
+
+    // 메인 클릭 이벤트
+    clickBtn.addEventListener('click', () => {
+        gameState.score += gameState.clickPower;
+        updateUI();
+    });
+
+    // 업그레이드 구매: 클릭 파워
+    buyClickPowerBtn.addEventListener('click', () => {
+        if (gameState.score >= gameState.costs.clickPower) {
+            gameState.score -= gameState.costs.clickPower;
+            gameState.clickPower += 1;
+            // 구매할 때마다 비용 1.5배 상승
+            gameState.costs.clickPower = Math.floor(gameState.costs.clickPower * 1.5);
+            updateUI();
+        }
+    });
+
+    // 업그레이드 구매: 자동 광부
+    buyMinerBtn.addEventListener('click', () => {
+        if (gameState.score >= gameState.costs.miner) {
+            gameState.score -= gameState.costs.miner;
+            gameState.miners += 1;
+            gameState.cps = gameState.miners * 1; // 광부 1명당 1 CPS
+            // 구매할 때마다 비용 1.6배 상승
+            gameState.costs.miner = Math.floor(gameState.costs.miner * 1.6);
+            updateUI();
+        }
+    });
+
+    // 자동 클릭 루프 (1초마다 실행)
+    setInterval(() => {
+        if (gameState.cps > 0) {
+            gameState.score += gameState.cps;
+            updateUI();
+        }
+    }, 1000);
+
+    // 초기 UI 로드
+    updateUI();
+</script>
+
+</body>
+</html>
